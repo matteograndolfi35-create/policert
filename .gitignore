@@ -9,3 +9,5 @@ typechain-types/
 .vscode/
 
 coverage.json
+
+backend/dati.sqlite*
