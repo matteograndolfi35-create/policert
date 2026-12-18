@@ -1,0 +1,32 @@
+:root { font-family: system-ui, "Segoe UI", sans-serif; color: #1c2430; background: #f3f5f8; }
+body { margin: 0; }
+.pagina { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+header h1 { margin: 0; font-size: 28px; }
+header p { margin: 4px 0 16px; color: #5a6676; }
+nav { display: flex; gap: 8px; margin-bottom: 16px; }
+nav button { padding: 8px 14px; border: 1px solid #c5ccd6; background: #fff; border-radius: 8px; cursor: pointer; font-size: 14px; }
+nav button.attiva { background: #1f4fd8; color: #fff; border-color: #1f4fd8; }
+.scheda { background: #fff; border: 1px solid #dde2ea; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.scheda h2 { margin: 0 0 12px; font-size: 18px; }
+label { display: block; font-size: 13px; color: #44505f; margin-bottom: 10px; }
+input, textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px; border: 1px solid #c5ccd6; border-radius: 8px; font: inherit; }
+textarea { min-height: 110px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.azioni { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button.primario { padding: 9px 16px; background: #1f4fd8; color: #fff; border: 0; border-radius: 8px; cursor: pointer; font-size: 14px; }
+button.secondario { padding: 6px 10px; background: #fff; border: 1px solid #c5ccd6; border-radius: 8px; cursor: pointer; font-size: 13px; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.errore { background: #fdeceb; color: #9b1c1c; border: 1px solid #f3c3c0; padding: 10px; border-radius: 8px; margin-top: 10px; }
+.ok { background: #e9f7ee; color: #14532d; border: 1px solid #b7e2c4; padding: 10px; border-radius: 8px; margin-top: 10px; }
+.esito { padding: 14px; border-radius: 10px; margin-top: 14px; border: 2px solid; }
+.esito h3 { margin: 0 0 6px; font-size: 22px; text-transform: uppercase; }
+.esito.valido { background: #e9f7ee; border-color: #2f9e5b; }
+.esito.revocato { background: #fdeceb; border-color: #d1453b; }
+.esito.nontrovato { background: #fff4e0; border-color: #d98a00; }
+.avviso { margin-top: 8px; padding: 8px; background: #fff4e0; border: 1px solid #e6b45a; border-radius: 8px; }
+.piccolo { font-size: 12px; color: #5a6676; word-break: break-all; }
+.riga { border-top: 1px solid #e6eaf0; padding: 10px 0; }
+.riga:first-of-type { border-top: 0; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; }
+.badge.valido { background: #d6f0df; color: #14532d; }
+.badge.revocato { background: #f8d4d1; color: #7f1d1d; }
