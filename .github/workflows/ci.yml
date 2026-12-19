@@ -13,8 +13,31 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm ci
       - run: npx hardhat compile
-      - run: npx hardhat test
+      - name: Test del contratto e della libreria di hash
+        run: npx hardhat test
+      - name: Test del backend
+        run: npm run test:backend
+      - name: Copertura dei test del contratto (minimo 80%)
+        run: |
+          npx hardhat coverage
+          node scripts/verifica-copertura.js 80
+      - name: Salva il report di copertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: copertura
+          path: coverage/
+
+  scansione-segreti:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cerca chiavi private e credenziali nel repository
+        run: node scripts/scansione-segreti.js
