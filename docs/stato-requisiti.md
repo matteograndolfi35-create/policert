@@ -37,7 +37,7 @@ La colonna "Verifica" dice come il requisito è stato controllato. Le voci segna
 | RF-28 | M | Esito "valido" | Realizzato | Test; prova manuale |
 | RF-29 | M | Esito "revocato" | Realizzato | Test del contratto; misure (revoche riflesse nell'esito) |
 | RF-30 | M | Esito "non trovato" | Realizzato | Test della libreria di hash (dati alterati); prova manuale |
-| RF-31 | M | Segnalare se l'emittente non è più accreditato | Realizzato (!) | Test del contratto; prova manuale sull'interfaccia da registrare |
+| RF-31 | M | Segnalare se l'emittente non è più accreditato | Realizzato | Test del contratto; prova manuale: dopo la rimozione l'esito mostra l'avviso |
 | RF-32 | S | Indirizzo dell'emittente e data nell'esito | Realizzato | Prova manuale |
 | RF-33 | M | Verifica senza account né wallet | Realizzato | Prova manuale |
 | RF-34 | S | Il titolare riscarica documento e salt | Non realizzato | L'emittente li riscarica; area del titolare non fatta |
@@ -63,7 +63,7 @@ Riepilogo: 31 realizzati su 39 (tutti i 27 di priorità M), 7 non realizzati (5 
 | RNF-08 | M | Verifica entro 3 s su rete locale | Realizzato | Misure: 100 su 100, massimo 51,2 ms |
 | RNF-09 | S | Emissione confermata entro 5 s su rete locale | Realizzato | Misure: 100 su 100, massimo 94,4 ms |
 | RNF-10 | S | Gas di emissione non oltre 150.000 | Realizzato | Misure: massimo 49.085 |
-| RNF-11 | M | Verifica indipendente dal sistema dell'emittente | Realizzato (!) | Per progetto; prova con la scheda Rete del browser da registrare |
+| RNF-11 | M | Verifica indipendente dal sistema dell'emittente | Realizzato | Prova manuale con la scheda Rete del browser: nessuna richiesta al backend durante la verifica |
 | RNF-12 | M | Documenti e salt disponibili dopo il riavvio del backend | Realizzato | Test del backend (database su file riaperto) |
 | RNF-13 | M | Verifica in al massimo 3 azioni | Realizzato | Prova manuale: carica il PDF e scegli il file |
 | RNF-14 | S | Messaggio con la causa in ogni rifiuto | Realizzato | Test; per la riemissione non applicabile (non realizzata) |
@@ -73,4 +73,4 @@ Riepilogo: 31 realizzati su 39 (tutti i 27 di priorità M), 7 non realizzati (5 
 | RNF-18 | M | Avvio in locale con al massimo 3 comandi | Realizzato (!) | README: 3 comandi; da provare su una macchina pulita |
 | RNF-19 | S | Funzionamento su Chrome e Firefox | Realizzato (!) | Provato su Opera (Chromium); Firefox non provato |
 
-Riepilogo: 19 realizzati su 19, di cui 5 con prova da completare (segnati con (!)).
+Riepilogo: 19 realizzati su 19, di cui 3 con prova da completare (segnati con (!)).
