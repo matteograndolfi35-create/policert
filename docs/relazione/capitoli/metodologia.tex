@@ -1,0 +1,83 @@
+% Capitolo: Metodologia
+% Pacchetti usati: booktabs, array, graphicx
+\section{Metodologia}\label{sec:metodologia}
+
+\subsection{Processo di sviluppo}
+Il progetto è stato condotto con un processo incrementale guidato dai requisiti. Il lavoro è stato
+scandito dalle consegne intermedie previste dal corso: idea strutturata (18 ottobre), stato dell'arte
+(8 novembre), requisiti (18 novembre), diagramma di Gantt e analisi dei costi (29 novembre), diagrammi
+UML (13 dicembre) e consegna finale (31 dicembre). Ogni consegna ha fissato decisioni su cui la fase
+successiva si è appoggiata: le scelte sulla blockchain, sul salt e sulla firma dell'emittente prese
+nell'idea strutturata sono state riprese nei requisiti, e i requisiti hanno guidato sia i diagrammi sia i test.
+
+\subsection{Requisiti e tracciabilità}
+I requisiti sono stati scritti in forma singola e verificabile, secondo le nove caratteristiche dei
+requisiti individuali della norma ISO/IEC/IEEE 29148, e ordinati con il metodo MoSCoW. Ogni requisito
+funzionale ha un identificatore (RF-01 \ldots{} RF-39), una priorità e un criterio di accettazione, ed è
+collegato a un caso d'uso (UC-01 \ldots{} UC-06); i requisiti non funzionali (RNF-01 \ldots{} RNF-19) hanno
+una soglia misurabile. La tracciabilità prosegue nel codice: i titoli dei test automatici riportano
+l'identificatore del requisito che verificano, così ogni requisito può essere ricondotto alla prova che lo
+copre (capitolo~\ref{sec:validazione}).
+
+\subsection{Modellazione}
+La progettazione è stata espressa in UML con tre diagrammi: i casi d'uso, le classi, divise nei tre
+livelli dell'architettura più una libreria condivisa, e la sequenza del ciclo di vita di un certificato.
+I diagrammi dei casi d'uso e delle classi sono prodotti da script, il diagramma di sequenza è scritto in
+Mermaid; il documento dei diagrammi e le figure sono nella cartella \texttt{docs/uml} del repository.
+
+\subsection{Pianificazione e stima}
+Il piano ha scomposto il lavoro in attività, assegnate a due persone, con una capacità ipotizzata di
+22~ore a settimana a testa. Per i costi sono stati usati tre modelli, ciascuno con un ruolo diverso: la
+stima a tre punti come riferimento del piano (circa 208,7~ore per le attività con priorità M),
+gli Use Case Points (circa 1.530~ore, 76,5~punti con 20~ore per punto) e COCOMO~II (circa 1.134~ore per
+2,3~KSLOC) come riscontro del costo che lo stesso perimetro avrebbe in un contesto professionale. Il
+costo di esercizio proprio della piattaforma, il gas, è stato trattato a parte.
+
+\subsection{Gestione del codice e integrazione continua}
+Il codice è in un repository Git con due rami, \texttt{main} e \texttt{develop}; i messaggi di
+commit seguono un prefisso che ne indica il tipo (\texttt{feat}, \texttt{ci}, \texttt{docs},
+\texttt{chore}). Le regole di lavoro sono nel file \texttt{CONTRIBUTING.md}. L'integrazione continua è
+affidata a GitHub Actions e a ogni \emph{push} e \emph{pull request} compila il contratto, esegue i test
+del contratto, della libreria di hash e del backend, controlla la copertura e scansiona il repository alla
+ricerca di chiavi private e credenziali (sezione~\ref{sec:ci}). La protezione dei rami non è stata
+attivata: finché il repository era privato richiedeva un piano a pagamento. Nell'ultima fase i commit sono
+stati fatti direttamente su \texttt{develop}.
+
+\subsection{Scostamenti rispetto al piano}
+Il piano e i fatti non coincidono, ed è giusto dirlo.
+\begin{itemize}
+  \item \textbf{Calendario.} Il diagramma di Gantt prevedeva lo smart contract entro il 30~novembre.
+  All'11~dicembre non era stato scritto codice: l'implementazione si è svolta nelle ultime settimane del
+  periodo, con un ritardo di circa due settimane sul percorso critico del piano.
+  \item \textbf{Ore.} Il documento di pianificazione prevedeva di registrare le ore reali a partire dal
+  23~novembre per calibrare i modelli di stima. Le ore non sono state rilevate: le stime restano quindi
+  stime a priori e non è possibile confrontarle con dati misurati sul lavoro svolto.
+  \item \textbf{Perimetro.} Il ritardo è stato assorbito riducendo l'ambito, secondo l'ordine indicato nel
+  piano dei rischi: tutti i requisiti di priorità M sono stati realizzati, mentre dei requisiti di
+  priorità S ne sono stati realizzati quattro su nove e dei requisiti C nessuno (capitolo~\ref{sec:validazione}).
+\end{itemize}
+
+\subsection{Gestione dei rischi}
+Il piano includeva un'analisi dei rischi, con la mitigazione prevista per ciascuno. La tabella~\ref{tab:rischi}
+riporta, accanto alla mitigazione, come sono andate le cose.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}p{1.2cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\caption{Rischi del progetto: mitigazione prevista ed esito.}\label{tab:rischi}\\
+\toprule
+\textbf{Rischio} & \textbf{Impatto} & \textbf{Mitigazione prevista} & \textbf{Esito}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Rischio} & \textbf{Impatto} & \textbf{Mitigazione prevista} & \textbf{Esito}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Perdita o compromissione della chiave di un emittente & Alto & Rimozione o rotazione della chiave da parte dell'amministratore; rischio documentato & Non si è presentato. La rimozione di un emittente è realizzata e il suo effetto sulla verifica è provato.\\
+Conflitto con il GDPR per dati immutabili & Alto & Sulla chain solo un hash con salt; documenti e salt fuori dalla chain, cancellabili dall'emittente, con copia al titolare & Realizzata: sulla chain non ci sono dati personali e alla scadenza l'emittente elimina salt, documento e dati del titolo. Non è una valutazione giuridica.\\
+Perdita del codice QR da parte del titolare & Medio & Riemissione finché l'emittente conserva i dati & Non mitigato nel prototipo: la riemissione non è stata realizzata; l'emittente può però riscaricare documento e salt finché li conserva.\\
+Fiducia nell'amministratore, unico punto di controllo & Medio & Ruolo dichiarato come ipotesi e simulato; più firme per l'accreditamento come evoluzione & Come previsto: ruolo simulato e dichiarato; le firme multiple restano uno sviluppo futuro.\\
+Tempi insufficienti & Medio & Perimetro con priorità MoSCoW; funzionalità C e W solo se avanza tempo & Si è verificato: il ritardo è stato assorbito riducendo l'ambito (requisiti S in parte, C non realizzati).\\
+Curva di apprendimento di Solidity e degli strumenti & Medio & Iniziare subito con un contratto minimo e i relativi test & Il contratto è stata la prima parte realizzata ed è coperto al 100\% dai test.\\
+Costi di gas elevati su rete pubblica & Basso & Rete locale e rete di test; misura e ottimizzazione documentate & Il gas è stato misurato e rientra nell'obiettivo; non sono state fatte prove su reti pubbliche.\\
+\end{longtable}

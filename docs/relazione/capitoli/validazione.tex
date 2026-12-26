@@ -1,0 +1,195 @@
+% Capitolo: Validazione
+% Pacchetti usati: booktabs, array, graphicx
+% Figure (facoltative: compaiono solo se il file esiste nella cartella figure/):
+%   figure/verifica-valido.png, figure/verifica-rete.png, figure/verifica-emittente-rimosso.png
+\section{Validazione}
+\label{sec:validazione}
+
+\subsection{Strategia}
+La validazione combina quattro tipi di prova: i test automatici, eseguiti a ogni modifica dalla pipeline di
+integrazione continua; le misure di prestazioni e di costo, eseguite sul sistema in funzione; le prove
+manuali sull'interfaccia, per i requisiti che riguardano il comportamento visibile all'utente; e l'ispezione
+del codice, per i requisiti che escludono qualcosa (per esempio che il backend non gestisca chiavi). Ogni
+test automatico riporta nel titolo l'identificatore del requisito verificato.
+
+\subsection{Test automatici}
+La tabella~\ref{tab:test} riassume le tre suite. Il contratto è provato anche con chiamate dirette da indirizzi
+non autorizzati, perché i controlli di accesso devono stare nel contratto e non solo nell'interfaccia.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.4cm}r@{}}
+\toprule
+\textbf{Suite} & \textbf{Che cosa verifica} & \textbf{Test} \\
+\midrule
+Contratto & accreditamento, emissione, revoca, verifica, immutabilità, gas & 23 \\
+Libreria di hash & salt, forma canonica, validazione dei dati, codice QR, giro completo con il contratto & 21 \\
+Backend & accesso, emissione, PDF e salt, conservazione, motivo di revoca, persistenza del database & 13 \\
+\midrule
+\textbf{Totale} & & \textbf{57} \\
+\bottomrule
+\end{tabular}
+\caption{Test automatici.}
+\label{tab:test}
+\end{table}
+La copertura del contratto, misurata con gli strumenti di Hardhat, è del 100\% su istruzioni, rami, funzioni
+e righe (15~righe su 15), contro l'obiettivo dell'80\% di RNF-15. La copertura è misurata solo sul contratto,
+come richiede il requisito; per backend e frontend non è stata misurata.
+
+\subsection{Misure di prestazioni e costo}
+\label{sec:misure}
+Le misure sono state eseguite sul sistema in funzione, con uno script che ripete il percorso dell'interfaccia:
+100~emissioni, 100~verifiche, dal contenuto del codice QR all'esito (ricalcolo dell'hash, lettura del
+certificato e controllo dell'emittente), e 10~revoche. L'ambiente era un portatile con processore Intel
+Core i7-1255U, Windows e Node.js~26.15.1, con la rete locale di Hardhat.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Operazione} & \textbf{Prove} & \textbf{Mediana} & \textbf{Media} & \textbf{95° perc.} & \textbf{Massimo} \\
+\midrule
+Verifica & 100 & 32,8 ms & 33,4 ms & 37,6 ms & 51,2 ms \\
+Emissione, invio e conferma & 100 & 66,9 ms & 71,0 ms & 83,5 ms & 94,4 ms \\
+Revoca, invio e conferma & 10 & 66,2 ms & 72,5 ms & 83,2 ms & 83,2 ms \\
+\bottomrule
+\end{tabular}
+\caption{Tempi misurati su rete locale.}
+\label{tab:tempi}
+\end{table}
+Tutte le verifiche sono terminate ben entro i 3~secondi di RNF-08 (100 su 100, massimo 51,2~ms) e tutte le
+emissioni sono state confermate entro i 5~secondi di RNF-09 (100 su 100, massimo 94,4~ms). Nessuna verifica ha dato un esito
+sbagliato e tutte le revoche sono state riflesse nell'esito. I tempi vanno letti per ciò che sono: su una
+rete locale i blocchi sono prodotti subito, quindi non sono confrontabili con una rete pubblica, dove le
+conferme richiedono secondi (lo studio su ShikkhaChain~\cite{farabi2025}, descritto nello stato dell'arte, riporta 12--25~secondi
+per transazione su una rete di test). Le misure non comprendono la lettura del codice dal PDF o dalla
+fotocamera.
+
+\paragraph{Gas.} Il gas non dipende dalla rete locale, perché è determinato dal contratto.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Operazione} & \textbf{Minimo} & \textbf{Media} & \textbf{Massimo} \\
+\midrule
+Emissione (100 prove) & 49.061 & 49.084 & 49.085 \\
+Revoca (10 prove) & 31.471 & 31.481 & 31.483 \\
+\bottomrule
+\end{tabular}
+\caption{Gas consumato.}
+\label{tab:gas}
+\end{table}
+Un'emissione consuma 49.085~unità di gas al massimo, circa un terzo dell'obiettivo di 150.000 di RNF-10,
+e una revoca 31.483. Il valore è basso perché per ogni certificato si scrive una sola riga di storage;
+va letto con prudenza il confronto con lo stato dell'arte (circa 226.858~unità per un'emissione e 47.057
+per una revoca in ZKBAR-V~\cite{berrios2025}, circa 1,29~milioni per un'emissione in ShikkhaChain~\cite{farabi2025}), perché quei sistemi
+registrano anche altri dati e usano altre architetture.
+
+La tabella~\ref{tab:costo} traduce il gas in denaro, con gli scenari del documento di pianificazione:
+prezzo di ETH di 1.730,91~USD (20~novembre 2026) e prezzo del gas di 0,36~gwei (osservato) e di 10 e
+50~gwei (ipotesi di sensibilità). I valori non sono stati aggiornati.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Costo} & \textbf{0,36 gwei} & \textbf{10 gwei} & \textbf{50 gwei} \\
+\midrule
+Una emissione, in USD & 0,03 & 0,85 & 4,25 \\
+Una emissione, in euro & 0,03 & 0,76 & 3,79 \\
+Una revoca, in USD & 0,02 & 0,54 & 2,72 \\
+Mille emissioni, in USD & 31 & 850 & 4.248 \\
+\bottomrule
+\end{tabular}
+\caption{Costo in gas sui tre scenari. Cambio di 1,1214 dollari per euro (BCE, 10~novembre 2026).}
+\label{tab:costo}
+\end{table}
+Con le stesse ipotesi, l'obiettivo di 150.000 unità del requisito costerebbe 0,09, 2,60 e 12,98~USD per
+emissione: la misura reale è circa un terzo.
+
+\subsection{Prove manuali}
+Le prove manuali riguardano il comportamento sull'interfaccia (tabella~\ref{tab:manuali}).
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}l>{\raggedright\arraybackslash}p{6cm}@{}}
+\toprule
+\textbf{Prova} & \textbf{Requisiti} & \textbf{Esito} \\
+\midrule
+Verifica del PDF di un certificato emesso da PoliCert & RF-25, RF-28 & valido, in 45~ms \\
+Richieste del browser durante la verifica & RNF-11 & solo richieste alla rete locale; nessuna al backend \\
+Verifica dopo la rimozione dell'emittente dal registro & RF-31 & l'esito resta valido e compare l'avviso di emittente non più accreditato \\
+Verifica a partire da un PDF, da un'immagine del codice QR o dalla fotocamera & RF-24, RF-25 & esito valido in tutti e tre i casi \\
+Avvio su una copia pulita del repository & RNF-18 & installazione e avvio con i tre comandi del README; emissione e verifica riuscite \\
+Pipeline su una pull request & RNF-16 & la pipeline è partita dalla pull request e si è conclusa con esito positivo \\
+Funzionamento su più browser & RNF-19 & emissione e verifica senza errori su Firefox e su Opera, che usa lo stesso motore di Chrome (Chromium); Chrome non è stato provato direttamente \\
+\bottomrule
+\end{tabular}
+\caption{Prove manuali.}
+\label{tab:manuali}
+\end{table}
+Per RNF-11 si è osservata la scheda Rete degli strumenti per sviluppatori del browser durante una
+verifica: le sole richieste di dati erano le due letture del contratto e la richiesta preliminare verso la rete
+locale; filtrando per la porta del backend l'elenco era vuoto. Il criterio di accettazione del requisito prevede di spegnere il backend e verificare comunque; la prova è stata fatta in modo indiretto, mostrando che durante la verifica il browser non contatta mai il backend.
+
+\IfFileExists{figure/verifica-valido.png}{%
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\linewidth]{figure/verifica-valido.png}
+\caption{Esito della verifica di un certificato valido, con il contenuto del codice QR.}
+\end{figure}}{}
+\IfFileExists{figure/verifica-rete.png}{%
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\linewidth]{figure/verifica-rete.png}
+\caption{Scheda Rete del browser durante una verifica, filtrata sulla rete locale (127.0.0.1:8545): tre richieste su sette. Filtrando sulla porta del backend (3001) l'elenco è vuoto.}
+\end{figure}}{}
+\IfFileExists{figure/verifica-emittente-rimosso.png}{%
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\linewidth]{figure/verifica-emittente-rimosso.png}
+\caption{Avviso mostrato quando l'emittente non è più accreditato.}
+\end{figure}}{}
+
+\subsection{Stato dei requisiti}
+La tabella~\ref{tab:stato} riassume lo stato dei requisiti; l'elenco completo, con la prova di ciascuno,
+è nel file \texttt{docs/stato-requisiti.md} del repository.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Tipo} & \textbf{Priorità} & \textbf{Totale} & \textbf{Realizzati} & \textbf{Non realizzati} \\
+\midrule
+Funzionali & M & 27 & 27 & 0 \\
+Funzionali & S & 9 & 4 & 5 \\
+Funzionali & C & 2 & 0 & 2 \\
+Funzionali & W & 1 & escluso & \\
+Non funzionali & M & 13 & 13 & 0 \\
+Non funzionali & S & 6 & 6 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Stato dei requisiti.}
+\label{tab:stato}
+\end{table}
+Tutti i requisiti di priorità M sono realizzati. Non sono realizzati: l'area del titolare con il nuovo
+download dei file (RF-34 e RF-35), la riemissione dei certificati (RF-37, RF-38 e RF-39), l'emissione in
+blocco con radice di Merkle (RF-17) e la data di scadenza del certificato (RF-18). L'esportazione
+in formato W3C Verifiable Credentials (RF-36) è esclusa fin dall'inizio. Per i requisiti non funzionali di
+priorità S, RNF-07 (nessun dato personale nei log) è verificato per ispezione del codice e non con un test
+automatico.
+
+\subsection{Dimensioni reali e stime}
+Il codice applicativo conta circa 1.300 righe (contratto 59, libreria di hash 63, backend 448,
+frontend 718, escluso lo stile), a cui si aggiungono circa 570 righe di test e circa 300 di script; in totale
+circa 2.200 righe non vuote e senza commenti. È un ordine di grandezza coerente con i 2,3~KSLOC ipotizzati
+per COCOMO~II, di cui il frontend ha richiesto meno delle 1.000 righe previste. Poiché le ore di lavoro non
+sono state rilevate, non è invece possibile dire quanto le stime di sforzo si siano avvicinate alla realtà.
+
+\subsection{Limiti della validazione}
+\begin{itemize}
+  \item Le misure sono state fatte su un solo computer e su una rete locale, che non è decentralizzata e
+  produce i blocchi subito: dicono quanto costa il sistema in gas e quanto è veloce il codice, non quanto
+  sarebbe veloce su una rete pubblica.
+  \item La garanzia di immutabilità vale per il contratto, non per la rete locale, dove chi gestisce il nodo
+  può modificarne lo stato.
+  \item Non sono state fatte prove di usabilità con utenti reali: il requisito sulle tre azioni è
+  verificato contando i passaggi dell'interfaccia.
+  \item Non è stata fatta alcuna verifica di sicurezza indipendente (\emph{audit}) del contratto.
+  \item La compatibilità con il GDPR è affrontata nelle scelte di progetto, ma non è una valutazione giuridica.
+\end{itemize}

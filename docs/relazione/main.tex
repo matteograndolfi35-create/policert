@@ -1,0 +1,48 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{needspace}
+\usepackage{enumitem}
+\usepackage{pdflscape}
+\usepackage[hidelinks]{hyperref}
+
+\title{Relazione finale -- Progetto di Ingegneria del Software, Gruppo 53\\[0.3em]
+\large PoliCert: emissione, condivisione e verifica di certificati accademici su blockchain}
+\author{Matteo Grandolfi \and Daniele Maria Loconsole}
+\date{Dicembre 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Questa relazione descrive PoliCert, un sistema per emettere, condividere e verificare certificati accademici con il
+supporto di una blockchain. Sulla blockchain restano solo l'hash di ogni certificato, l'emittente, la data e lo stato;
+documento, dati personali, salt e motivo di una revoca restano fuori. La relazione presenta lo stato dell'arte e il
+confronto con le soluzioni esistenti, la metodologia, i requisiti e l'architettura, l'implementazione e la validazione.
+Il prototipo realizzato soddisfa tutti i requisiti di priorità M: il contratto ha una copertura dei test del 100\%,
+un'emissione consuma circa 49.000 unità di gas e una verifica richiede decine di millisecondi su rete locale.
+Sono dichiarati gli scostamenti dal piano e i requisiti non realizzati.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{capitoli/introduzione}
+\input{capitoli/stato-arte}
+\input{capitoli/metodologia}
+\input{capitoli/requisiti-architettura}
+\input{capitoli/implementazione}
+\input{capitoli/validazione}
+\input{capitoli/conclusioni}
+
+\bibliographystyle{plain}
+\bibliography{references,riferimenti_concorrenza}
+
+\end{document}

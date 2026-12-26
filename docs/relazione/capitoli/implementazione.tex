@@ -1,0 +1,168 @@
+% Capitolo: Implementazione
+% Pacchetti usati: booktabs, array
+\section{Implementazione}\label{sec:implementazione}
+
+\subsection{Organizzazione del repository}
+Il codice è nel repository Git pubblico \url{https://github.com/matteograndolfi35-create/policert}; una copia del codice è inclusa anche nell'archivio di consegna. Il repository riflette i tre livelli dell'architettura e la libreria condivisa del diagramma delle classi.
+\begin{itemize}
+  \item \texttt{contracts/} lo smart contract \texttt{CertificateRegistry} in Solidity;
+  \item \texttt{shared/} la libreria \texttt{hashService.mjs}, usata sia dal backend sia dal frontend;
+  \item \texttt{backend/} le API REST in Node.js, il generatore di PDF con codice QR, il database SQLite e il servizio di conservazione;
+  \item \texttt{frontend/} l'interfaccia web in React, con le schede dell'emittente, del verificatore e dell'amministratore;
+  \item \texttt{test/} i test del contratto e della libreria di hash; \texttt{backend/test/} i test del backend;
+  \item \texttt{scripts/} il deploy sulla rete locale, l'avvio, il controllo della copertura, la scansione dei segreti e le misure;
+  \item \texttt{docs/} requisiti, diagrammi UML, relazione, misure e stato dei requisiti.
+\end{itemize}
+
+\subsection{Smart contract}
+Il contratto \texttt{CertificateRegistry} custodisce il registro degli emittenti accreditati e, per ogni
+hash, un'unica struttura con l'indirizzo dell'emittente, la data di emissione e lo stato
+(\texttt{Valid} o \texttt{Revoked}, un'enumerazione). I tre campi occupano 29~byte e stanno in una sola
+riga di storage, motivo per cui l'emissione costa poco gas. Il contratto non contiene dati personali, né
+il salt, né il motivo di una revoca.
+
+Le funzioni sono quelle previste dalla progettazione: \texttt{addIssuer}, \texttt{removeIssuer} e
+\texttt{isIssuer} per il registro, \texttt{issue}, \texttt{revoke} e \texttt{verify} per i certificati.
+I controlli di accesso sono nel contratto e non solo nell'interfaccia: solo l'amministratore modifica il
+registro, solo un emittente accreditato emette, e solo chi ha emesso un certificato può revocarlo. Per ogni
+modifica il contratto emette un evento (\texttt{IssuerAdded}, \texttt{IssuerRemoved},
+\texttt{CertificateIssued}, \texttt{CertificateRevoked}). I rifiuti riportano un messaggio che ne indica la
+causa. Le due funzioni centrali sono le seguenti.
+
+{\small
+\begin{verbatim}
+function issue(bytes32 h) external onlyIssuer {
+    require(certificates[h].issuer == address(0), "Gia emesso");
+    certificates[h] = Certificate(msg.sender,
+        uint64(block.timestamp), Status.Valid);
+    emit CertificateIssued(h, msg.sender);
+}
+
+function revoke(bytes32 h) external onlyIssuer {
+    Certificate storage c = certificates[h];
+    require(c.issuer == msg.sender, "Non emesso da te");
+    require(c.status == Status.Valid, "Gia revocato");
+    c.status = Status.Revoked;
+    emit CertificateRevoked(h, msg.sender);
+}
+\end{verbatim}
+}
+
+La revoca cambia solo lo stato: l'hash, l'emittente e la data restano invariati, e la funzione non ha un
+parametro per il motivo, che per questo non può finire sulla chain. Un hash non registrato è riconosciuto
+dal fatto che \texttt{verify} restituisce l'indirizzo zero come emittente. Un emittente rimosso dal registro
+non può più emettere né revocare, ma i certificati già emessi restano leggibili.
+
+\subsection{Libreria condivisa di hash}
+Le regole di calcolo dell'hash stanno in un solo modulo, \texttt{hashService.mjs}, così che l'emissione
+(nel backend) e la verifica (nel browser) non possano divergere. Il modulo fornisce quattro operazioni.
+\begin{itemize}
+  \item \textbf{Salt.} \texttt{generaSalt} produce 32~byte con il generatore crittografico del sistema.
+  \item \textbf{Forma canonica.} \texttt{formaCanonica} controlla che i quattro dati (titolare, titolo, data
+  ed ente) siano presenti e che la data sia nel formato \texttt{AAAA-MM-GG} e esista davvero; poi normalizza
+  i testi (forma Unicode composta, spazi iniziali e finali eliminati, spazi ripetuti ridotti a uno) e li
+  serializza in JSON con le chiavi in ordine fisso, \texttt{t}, \texttt{ti}, \texttt{d}, \texttt{e}. In questo
+  modo lo stesso certificato produce sempre la stessa stringa, anche se i dati sono scritti con spazi o
+  accenti codificati in modo diverso.
+  \item \textbf{Hash.} \texttt{calcolaHash} calcola keccak256 sui byte UTF-8 della forma canonica seguiti
+  dai 32~byte del salt. Il salt ha lunghezza fissa ed è in coda, quindi la concatenazione non è ambigua.
+  \item \textbf{Codice QR.} \texttt{creaPayloadQr} e \texttt{leggiPayloadQr} costruiscono e rileggono il
+  contenuto del codice: la forma canonica con in più il salt (chiave \texttt{s}).
+\end{itemize}
+La funzione di hash era una scelta ancora aperta alla fine della progettazione: la simulazione
+interattiva usava SHA-256, mentre in Solidity e in ethers la funzione nativa è keccak256. È stata scelta
+keccak256 per l'allineamento con gli strumenti usati; il contratto non calcola l'hash, lo riceve e lo
+conserva, quindi la scelta non incide sul contratto.
+
+\subsection{Backend}
+Il backend è un'applicazione Express che espone le operazioni riservate all'emittente autenticato
+(tabella~\ref{tab:api}). Non detiene chiavi e non comunica mai con la blockchain: segue le classi del
+diagramma di progetto (controller, servizio, generatore di PDF, repository, servizio di conservazione).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{9.2cm}@{}}
+\toprule
+\textbf{Operazione} & \textbf{Funzione} \\
+\midrule
+\texttt{POST /api/login} & restituisce un token di sessione per le credenziali di prova \\
+\texttt{POST /api/certificati} & genera salt e hash dai dati del titolo e restituisce l'hash \\
+\texttt{POST .../:hash/conferma} & dopo l'emissione sulla chain genera il PDF con il QR e fissa la scadenza \\
+\texttt{POST .../:hash/motivo-revoca} & salva il motivo della revoca, solo nel sistema dell'emittente \\
+\texttt{GET .../:hash/pdf}, \texttt{.../salt} & scarica il documento e il file con il salt, finché sono conservati \\
+\texttt{GET /api/certificati} & elenca i certificati emessi dall'emittente \\
+\bottomrule
+\end{tabular}
+\caption{Operazioni REST del backend. Tutte, tranne l'accesso, richiedono l'autenticazione.}
+\label{tab:api}
+\end{table}
+
+\paragraph{Flusso di emissione.} L'emissione si svolge in tre passi, come nel diagramma di sequenza:
+il frontend invia i dati al backend, che genera salt e hash e restituisce l'hash; l'emittente firma dal
+proprio account la transazione \texttt{issue(hash)}; il frontend conferma l'emissione al backend, che
+produce il PDF con il codice QR (dati e salt) e il file del salt. Il backend si fida della conferma del
+frontend e non legge la chain: è una conseguenza della scelta di non avere alcuna dipendenza dal contratto
+e un limite del prototipo, attenuato dal fatto che la verifica controlla comunque lo stato sulla chain.
+
+\paragraph{Conservazione.} I dati off-chain stanno in una tabella SQLite con l'hash come chiave. Alla
+conferma dell'emissione si fissa la scadenza, in base ai giorni scelti dall'emittente. Alla scadenza
+vengono eliminati il salt, il documento e anche i dati del titolare (nome, titolo ed ente), mentre restano
+l'hash, le date e il motivo di una revoca. L'eliminazione avviene in due modi: un servizio periodico, che
+parte all'avvio e poi ogni ora, e un controllo a ogni download. Conservare il nome del titolare dopo la
+cancellazione di documento e salt avrebbe vanificato il senso della cancellazione.
+
+\paragraph{Autenticazione.} È simulata, come previsto dalle assunzioni: due utenti di prova, token di
+sessione in memoria, confronto delle password a tempo costante. Il backend scrive nei log soltanto il
+messaggio degli errori interni, mai il salt né i dati personali.
+
+\subsection{Frontend}
+L'interfaccia, in React, ha tre schede.
+\begin{itemize}
+  \item \textbf{Verificatore.} Non richiede account né wallet. Legge il codice QR da un PDF, da
+  un'immagine o dalla fotocamera, ricalcola l'hash con la libreria condivisa, interroga il contratto e
+  mostra l'esito (valido, revocato, non trovato) con emittente e data di emissione, e un avviso se
+  l'emittente non è più accreditato. Mostra anche il tempo impiegato.
+  \item \textbf{Emittente.} Dopo l'accesso permette di emettere, scaricare PDF e file del salt, vedere
+  l'elenco dei certificati con lo stato letto dalla chain e revocare, con un motivo facoltativo che resta
+  fuori dalla chain.
+  \item \textbf{Amministratore.} Accredita e rimuove un emittente e controlla se un indirizzo è accreditato.
+\end{itemize}
+L'accesso alla chain è diviso come nel diagramma delle classi: \texttt{ChainClient} legge il contratto senza
+wallet, \texttt{WalletAdapter} firma e invia le transazioni con l'account dell'emittente. Sulla rete locale di
+sviluppo gli account sono già sbloccati nel nodo, perciò né nel browser né nel repository ci sono chiavi
+private.
+
+La lettura del codice QR avviene interamente nel browser. I PDF sono resi su un'immagine con la libreria
+pdf.js e l'immagine è decodificata con jsQR; per le immagini la decodifica è diretta; per la fotocamera si
+campiona il flusso video ogni 250~millisecondi finché si trova un codice. Il file non viene inviato a nessun server.
+
+\subsection{Rete locale e avvio}
+Per sviluppo, test e dimostrazione si usa la rete locale di Hardhat. Uno script di deploy pubblica il
+contratto, accredita due emittenti di prova e scrive l'indirizzo del contratto e degli account in un file di
+configurazione letto dal frontend. Il comando \texttt{npm run avvia} avvia la rete, esegue il deploy e
+avvia backend e frontend; il README descrive l'avvio in tre comandi.
+
+\subsection{Integrazione continua}
+\label{sec:ci}
+Il flusso di lavoro di GitHub Actions ha due lavori. Il primo installa le dipendenze in modo riproducibile
+a partire dal file di blocco, compila il contratto, esegue i test del contratto e della libreria di hash e
+quelli del backend, produce il report di copertura e verifica che la copertura delle righe del contratto
+raggiunga l'80\%. Il secondo cerca nel repository chiavi private, token e assegnazioni di credenziali, con
+uno script scritto per il progetto.
+
+\subsection{Scostamenti rispetto alla progettazione}
+Nel passaggio dai diagrammi al codice sono state fatte alcune scelte, che aggiornano il modello.
+\begin{itemize}
+  \item \textbf{Struttura restituita da \texttt{verify}.} Il contratto restituisce la struttura del
+  certificato; l'esito \emph{non trovato} si riconosce dall'emittente pari all'indirizzo zero.
+  \item \textbf{Registro degli emittenti.} Alle funzioni previste è stata aggiunta \texttt{isIssuer}, usata
+  dal verificatore per la segnalazione dell'emittente non più accreditato.
+  \item \textbf{Revoca senza motivo.} Lo scheletro iniziale del contratto emetteva il motivo della revoca in
+  un evento: è stato tolto per rispettare il requisito RF-22.
+  \item \textbf{Cancellazione.} Alla scadenza della conservazione vengono eliminati anche i dati del titolo
+  (si veda sopra); nel diagramma delle classi il record manteneva i dati e azzerava solo salt e documento.
+  \item \textbf{Stato nell'elenco.} Il backend non conosce lo stato sulla chain: l'elenco dei certificati
+  emessi riporta lo stato leggendolo dal contratto nel frontend.
+  \item \textbf{Wallet.} Si usano gli account sbloccati della rete locale; un wallet del browser come
+  MetaMask non è stato integrato.
+\end{itemize}
