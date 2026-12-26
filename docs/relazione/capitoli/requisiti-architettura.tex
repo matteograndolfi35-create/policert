@@ -1,0 +1,179 @@
+% Capitolo 4: Requisiti, architettura e stack tecnologico
+% Pacchetti usati: booktabs, longtable, graphicx, pdflscape, enumitem
+\section{Requisiti, architettura e stack tecnologico}\label{sec:idea}\label{sec:requisiti}
+
+Questo capitolo raccoglie l'idea di progetto nella sua forma definitiva, alla luce dello stato dell'arte e
+dell'analisi della concorrenza, e riassume i requisiti, i casi d'uso e l'architettura, che sono descritti per
+intero nei documenti consegnati durante il corso (documento dei requisiti e diagrammi UML).
+
+\subsection{Attori}
+\begin{itemize}[nosep]
+  \item \textbf{Amministratore:} gestisce il registro degli emittenti accreditati. Nella realtà il ruolo spetterebbe a un'autorità di accreditamento; nel prototipo è un ruolo simulato.
+  \item \textbf{Emittente} (ateneo o ente): emette e revoca i certificati con una propria chiave.
+  \item \textbf{Titolare} (studente): riceve il certificato, conserva il documento con il codice QR e lo condivide.
+  \item \textbf{Verificatore} (azienda o ente terzo): verifica autenticità e stato di un certificato, senza bisogno di un account o di un wallet.
+\end{itemize}
+
+\subsection{Funzionamento}
+Il contratto intelligente espone le funzioni \texttt{addIssuer}, \texttt{removeIssuer}, \texttt{isIssuer}, \texttt{issue}, \texttt{revoke} e \texttt{verify} ed emette eventi per la tracciabilità. Sulla blockchain si trovano solo il registro degli emittenti accreditati e, per ogni certificato, l'hash, l'emittente, la data di emissione e lo stato (valido o revocato). Fuori dalla blockchain restano il documento, i dati personali, il valore casuale (\emph{salt}) e l'eventuale motivo di una revoca.
+
+\begin{enumerate}[nosep]
+  \item \textbf{Accreditamento.} L'amministratore registra nel contratto l'indirizzo dell'emittente, o lo rimuove.
+  \item \textbf{Emissione.} L'emittente inserisce i dati del titolo. Il sistema genera il certificato, un salt casuale di 32 byte e l'hash calcolato sui dati canonici del certificato insieme al salt. L'emittente firma la transazione \texttt{issue} con la propria chiave; il contratto controlla che chi opera sia accreditato e registra hash, emittente e data. Il titolare riceve il documento con un codice QR che contiene i dati essenziali e il salt.
+  \item \textbf{Verifica.} Il verificatore scansiona il codice QR, oppure carica il documento da cui il codice viene letto. Il sistema ricalcola l'hash e interroga il contratto, che risponde valido, revocato o non trovato. La verifica non richiede wallet e non dipende dalla disponibilità dell'emittente. Se l'emittente è stato rimosso dal registro, l'esito lo segnala.
+  \item \textbf{Revoca.} Solo l'emittente che ha emesso un certificato può revocarlo, tramite \texttt{revoke}: l'hash non viene rigenerato e cambia solo lo stato associato. Il motivo, se serve, resta nel sistema dell'emittente.
+  \item \textbf{Riemissione.} Se il titolare perde il codice QR, l'emittente può riemettere il certificato, finché conserva i dati: nuovo salt, nuovo hash, vecchio certificato revocato.
+\end{enumerate}
+
+La riemissione è prevista dalla progettazione ma non è stata realizzata nel prototipo (capitolo~\ref{sec:validazione}).
+
+\subsection{Requisiti}
+I requisiti sono 39 funzionali e 19 non funzionali. Ciascuno è scritto in forma singola e verificabile, ha un
+identificatore, una priorità e un criterio di accettazione. La priorità segue il metodo MoSCoW: \textbf{M}
+indica un requisito imprescindibile per il prodotto minimo funzionante, \textbf{S} auspicabile, \textbf{C}
+facoltativo da realizzare solo se avanza tempo e \textbf{W} escluso per ora. I requisiti funzionali sono
+raggruppati per caso d'uso (tabella~\ref{tab:uc}); i requisiti non funzionali valgono per l'intero sistema e
+hanno una soglia o una prova misurabile (tabella~\ref{tab:rnf}).
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}lp{4.4cm}lrrrrr@{}}
+\toprule
+\textbf{Caso d'uso} & \textbf{Descrizione} & \textbf{Attore} & \textbf{Requisiti} & \textbf{M} & \textbf{S} & \textbf{C} & \textbf{W} \\
+\midrule
+UC-01 & Accreditare un emittente & Amministratore & RF-01--04 & 4 & & & \\
+UC-02 & Emettere un certificato & Emittente & RF-05--18 & 11 & 1 & 2 & \\
+UC-03 & Revocare un certificato & Emittente & RF-19--23 & 3 & 2 & & \\
+UC-04 & Verificare un certificato & Verificatore & RF-24--33 & 9 & 1 & & \\
+UC-05 & Consultare e condividere i propri certificati & Titolare & RF-34--36 & & 2 & & 1 \\
+UC-06 & Riemettere un certificato & Emittente & RF-37--39 & & 3 & & \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Totale}} & \textbf{27} & \textbf{9} & \textbf{2} & \textbf{1} \\
+\bottomrule
+\end{tabular}
+\caption{Requisiti funzionali per caso d'uso e priorità.}
+\label{tab:uc}
+\end{table}
+
+\begin{longtable}{@{}p{1.5cm}p{6.4cm}p{5.1cm}p{0.8cm}@{}}
+\caption{Requisiti non funzionali.}\label{tab:rnf}\\
+\toprule
+\textbf{ID} & \textbf{Requisito} & \textbf{Soglia o prova} & \textbf{Pr.}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Requisito} & \textbf{Soglia o prova} & \textbf{Pr.}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+RNF-01 & Hash, emittente e data non modificabili dopo la registrazione & test su ogni funzione del contratto & M\\
+RNF-02 & Controllo dell'accreditamento eseguito dal contratto & chiamata diretta da un indirizzo non accreditato rifiutata & M\\
+RNF-03 & Emissione, revoca, elenco e download solo a utenti autenticati & richieste non autenticate rifiutate & M\\
+RNF-04 & Il backend non riceve né memorizza chiavi private & ispezione del codice e dei dati & M\\
+RNF-05 & Nessuna chiave o credenziale nel repository & scansione automatica nella pipeline & M\\
+RNF-06 & Il salt non è leggibile dalla blockchain & stato ed eventi del contratto senza salt & M\\
+RNF-07 & Salt e dati personali assenti dai log & ispezione dei log & S\\
+RNF-08 & Esito della verifica entro 3 secondi su rete locale & almeno 95 prove su 100 & M\\
+RNF-09 & Emissione confermata entro 5 secondi su rete locale & almeno 95 prove su 100 & S\\
+RNF-10 & Gas di un'emissione non oltre 150.000 unità & misura nei test & S\\
+RNF-11 & Verifica indipendente dal sistema dell'emittente & verifica senza contattare il backend & M\\
+RNF-12 & Documenti e salt disponibili dopo il riavvio del backend & download dopo il riavvio & M\\
+RNF-13 & Verifica in al massimo 3 azioni dell'utente & conteggio delle azioni & M\\
+RNF-14 & Ogni rifiuto indica la causa & un messaggio per ogni rifiuto previsto & S\\
+RNF-15 & Copertura dei test del contratto di almeno l'80\% & report della pipeline & M\\
+RNF-16 & Integrazione continua a ogni pull request & la pipeline parte e riporta l'esito & M\\
+RNF-17 & Un evento per ogni emissione, revoca, aggiunta e rimozione & registro degli eventi & S\\
+RNF-18 & Avvio in locale con al massimo 3 comandi & prova seguendo il README & M\\
+RNF-19 & Funzionamento su Chrome e Firefox stabili & prova di emissione e verifica & S\\
+\end{longtable}
+
+\subsection{Casi d'uso}
+La figura~\ref{fig:casiuso} mostra i sei casi d'uso principali e gli attori. Il nodo della blockchain è un
+attore secondario, collegato solo ai casi d'uso di supporto che lo coinvolgono. Accreditare, emettere e revocare
+\emph{includono} la firma della transazione, che è fatta con la chiave di chi opera e non dal backend; emettere
+\emph{include} la generazione del documento con il codice QR; verificare \emph{include} il ricalcolo dell'hash
+e l'interrogazione del contratto, e viene \emph{estesa} dalla segnalazione di un emittente non più accreditato,
+che scatta solo se l'emittente è stato rimosso dopo l'emissione. Il verificatore non è collegato né al backend
+né all'emittente: la sua interazione si esaurisce nella verifica.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure/uml-casi-uso.png}
+\caption{Diagramma dei casi d'uso di PoliCert.}
+\label{fig:casiuso}
+\end{figure}
+
+\subsection{Architettura}
+L'architettura ha tre livelli e una libreria condivisa (figura~\ref{fig:classi}).
+\begin{itemize}[nosep]
+  \item \textbf{Frontend} (browser): l'interfaccia dell'emittente, il \emph{wallet} che firma le transazioni, il
+  client in sola lettura della chain e l'interfaccia del verificatore.
+  \item \textbf{Backend} (Node.js): il controller REST, il servizio che prepara salt, hash e documento, il
+  generatore del PDF con codice QR, il servizio di conservazione e il repository su SQLite.
+  \item \textbf{Smart contract} (Solidity): il registro degli emittenti e, per ogni hash, emittente, data e stato.
+  \item \textbf{Libreria condivisa} \texttt{HashService}: genera il salt, costruisce la forma canonica dei dati
+  e calcola l'hash. È la stessa in frontend e backend, perché il verificatore deve ottenere l'hash calcolato in emissione.
+\end{itemize}
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.9\linewidth]{figure/uml-classi.png}
+\caption{Diagramma delle classi di progetto di PoliCert.}
+\label{fig:classi}
+\end{figure}
+\end{landscape}
+
+Le scelte di progetto che il modello rende evidenti sono cinque.
+\begin{itemize}[nosep]
+  \item \textbf{Nessun dato personale sulla chain.} La struttura registrata contiene soltanto emittente, data e
+  stato; l'hash fa da chiave. Dati, salt e documento stanno solo nel sistema dell'emittente.
+  \item \textbf{Cancellazione senza toccare la chain.} Salt e documento sono opzionali nel record
+  dell'emittente: il servizio di conservazione li elimina alla scadenza e lo stato sulla blockchain resta consultabile.
+  \item \textbf{Un solo calcolo dell'hash}, nella libreria condivisa, usato da emissione e verifica.
+  \item \textbf{Il backend non firma.} Non esiste alcuna dipendenza tra le classi del backend e il contratto:
+  la scrittura passa dal wallet dell'emittente e la lettura dal client della chain.
+  \item \textbf{Controlli nel contratto.} I permessi sono verificati dal contratto e non solo dall'interfaccia.
+\end{itemize}
+
+Il diagramma di sequenza (figura~\ref{fig:sequenza}) segue un certificato lungo il suo ciclo di vita, in quattro
+fasi: accreditamento dell'emittente, emissione, verifica, revoca con una nuova verifica. Mette in evidenza che la
+firma dell'emittente avviene nel suo wallet, che il salt non attraversa mai la blockchain, che la verifica
+coinvolge solo il verificatore e il contratto e che il motivo della revoca resta fuori dalla chain.
+
+\begin{figure}[p]
+\centering
+\includegraphics[height=0.82\textheight]{figure/uml-sequenza.png}
+\caption{Diagramma di sequenza del ciclo di vita di un certificato.}
+\label{fig:sequenza}
+\end{figure}
+
+\subsection{Stack tecnologico}
+La tabella~\ref{tab:stack} riporta le tecnologie adottate e le ragioni, ricavate dalla letteratura analizzata e
+dai vincoli del progetto.
+
+\begin{longtable}{@{}p{2.6cm}p{4.2cm}p{7.2cm}@{}}
+\caption{Scelte tecnologiche e motivazioni.}\label{tab:stack}\\
+\toprule
+\textbf{Componente} & \textbf{Scelta} & \textbf{Motivazione}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Componente} & \textbf{Scelta} & \textbf{Motivazione}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Blockchain & Rete locale Hardhat; la rete di test Sepolia, prevista come opzione, non è stata usata & Costi nulli e test ripetibili. I prototipi analizzati lavorano su reti di test o locali~\cite{farabi2025,berrios2025}. La garanzia di immutabilità della rete non vale in locale. Hyperledger Fabric, una rete con permessi più facile da rendere conforme al GDPR~\cite{finck2019}, è stata scartata per l'onere di configurazione.\\
+Smart contract & Solidity 0.8.24 & Standard per le reti EVM, usato dai prototipi analizzati~\cite{farabi2025,rahman2023,berrios2025}.\\
+Dati dei certificati & Off-chain, nel sistema dell'emittente; nessun dato personale su IPFS & Evita i metadati pubblici segnalati come limite da ShikkhaChain~\cite{farabi2025} e permette la cancellazione dei dati~\cite{finck2019}.\\
+Impronta & keccak256 dei dati canonici più un salt di 32 byte per certificato, consegnato al titolare & Un hash semplice può restare dato personale~\cite{finck2019}; il salt presso il titolare evita che la verifica dipenda dall'emittente. keccak256 è la funzione nativa di Solidity e di ethers.\\
+Backend & Node.js con Express; PDF con pdfkit e codice QR con qrcode & Prepara certificati e hash ed espone API REST; Node.js è usato da Verifi-Chain e ZKBAR-V~\cite{rahman2023,berrios2025}.\\
+Database & SQLite, con il modulo \texttt{node:sqlite} incluso in Node.js & Conserva documenti e metadati off-chain per il periodo di conservazione; scelta semplice per un MVP, sostituibile con PostgreSQL. Il modulo incluso evita librerie native da compilare.\\
+Frontend & React con Vite; ethers per la lettura della chain e la firma; jsQR e pdf.js per leggere il codice QR & React è usato da ShikkhaChain, Verifi-Chain e ZKBAR-V~\cite{farabi2025,rahman2023,berrios2025}. La lettura del codice avviene nel browser, senza inviare file a un server. Sulla rete locale gli account sono sbloccati nel nodo.\\
+Test e CI & Hardhat con Chai e Mocha per contratto e libreria; test runner di Node per il backend; GitHub Actions & Test automatici e integrazione continua; la pipeline controlla anche la copertura e la presenza di segreti.\\
+\end{longtable}
+
+\subsection{Perimetro}
+Restano fuori dall'MVP: l'integrazione con le segreterie reali degli atenei, le zero-knowledge proof e gli identificatori decentralizzati, l'integrazione completa con gli standard W3C Verifiable Credentials e con EBSI (se ne valuta solo la compatibilità concettuale), la generazione automatica dei diplomi, la migrazione dei titoli già emessi, la firma qualificata dei documenti, l'uso di più firme per l'accreditamento degli emittenti e il deploy su rete pubblica principale.

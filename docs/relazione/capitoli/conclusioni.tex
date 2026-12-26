@@ -1,0 +1,51 @@
+% Capitolo: Conclusioni e sviluppi futuri
+\section{Conclusioni e sviluppi futuri}\label{sec:conclusioni}
+
+\subsection{Risultati}
+Il progetto ha realizzato un prototipo funzionante di PoliCert: un emittente accreditato emette un
+certificato, il titolare riceve un documento PDF con un codice QR e un file con il salt, e un verificatore,
+senza account né wallet e senza dipendere dal sistema dell'emittente, controlla autenticità e stato del
+certificato direttamente sulla blockchain. Sulla chain restano solo l'hash, l'emittente, la data e lo stato;
+documento, dati personali, salt e motivo di una revoca restano fuori. Tutti i requisiti di priorità M sono
+realizzati, il contratto ha una copertura dei test del 100\% e costa circa 49.000~unità di gas per
+un'emissione e 31.500 per una revoca.
+
+Rispetto allo stato dell'arte, il contributo di PoliCert è di essere un sistema piccolo, interamente
+documentato e misurato, che unisce un registro on-chain degli emittenti accreditati, la revoca come cambio di
+stato e una scelta esplicita sulla protezione dei dati personali. Come detto nella
+analisi della concorrenza, non è un'alternativa di mercato e non sostituisce la firma qualificata o il sigillo
+elettronico: li affianca, aggiungendo lo stato corrente del titolo, l'accreditamento dell'emittente e una
+traccia pubblica.
+
+\subsection{Che cosa ha insegnato il progetto}
+\begin{itemize}
+  \item \textbf{Requisiti atomici e verificabili rendono i test quasi automatici.} Scrivere ogni requisito
+  con un criterio di accettazione ha permesso di tradurlo direttamente in un test, e di riportare
+  l'identificatore nel titolo del test.
+  \item \textbf{Il piano era più ottimistico dei fatti.} Il calendario è slittato e le ore non sono state
+  rilevate; ridurre l'ambito secondo l'ordine fissato nel piano dei rischi ha permesso di consegnare tutto
+  ciò che era essenziale. Rilevare le ore settimana per settimana avrebbe permesso di calibrare le stime.
+  \item \textbf{Le scelte di privacy hanno un costo.} Il salt nelle mani del titolare evita che la verifica
+  dipenda dall'emittente, ma sposta su di lui la conservazione, e la riemissione è possibile solo finché
+  l'emittente conserva i dati.
+  \item \textbf{La dimostrazione richiede cura quanto il codice.} Molti problemi sono emersi solo provando il
+  sistema su un computer reale, con il browser e i suoi permessi.
+\end{itemize}
+
+\subsection{Sviluppi futuri}
+\begin{itemize}
+  \item \textbf{Funzioni previste e non realizzate:} area del titolare per riscaricare i file (RF-34, RF-35),
+  riemissione con revoca del certificato precedente (RF-37 \ldots{} RF-39), emissione in blocco con radice di
+  Merkle (RF-17) e data di scadenza del certificato (RF-18).
+  \item \textbf{Wallet reali.} Integrare un wallet del browser, in modo che ogni emittente firmi con la propria
+  chiave anche fuori dalla rete locale, e provare il sistema su una rete di test pubblica.
+  \item \textbf{Fiducia nell'amministratore.} Sostituire l'amministratore simulato con più firme per
+  accreditare o rimuovere un emittente, e collegare il registro a un'autorità di accreditamento reale.
+  \item \textbf{Interoperabilità.} Valutare un'esportazione compatibile con W3C Verifiable Credentials e il
+  collegamento all'infrastruttura europea EBSI, che dall'aprile 2026 offre servizi per gli emittenti
+  accreditati e per le prove su documenti.
+  \item \textbf{Sicurezza e conformità.} Far verificare il contratto da un controllo di sicurezza indipendente
+  e far valutare la conformità al GDPR da un esperto giuridico.
+  \item \textbf{Integrazione.} Collegare il sistema alle segreterie degli atenei e affiancare al codice QR
+  la firma qualificata del documento.
+\end{itemize}

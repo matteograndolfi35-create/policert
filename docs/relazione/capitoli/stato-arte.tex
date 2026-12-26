@@ -1,0 +1,108 @@
+% Capitolo 2: Stato dell'arte, background e contesto (dal documento consegnato l'8 novembre)
+\section{Stato dell'arte, background e contesto}\label{sec:stato}
+
+Per inquadrare il progetto abbiamo analizzato cinque fonti complementari: una rassegna sistematica che mappa il campo, due prototipi di sistemi di verifica, un sistema recente orientato alla privacy e uno studio istituzionale europeo sul rapporto tra blockchain e GDPR.
+
+\subsection{Panoramica del campo}
+Rustemi et al.~\cite{rustemi2023} pubblicano su IEEE Access una rassegna sistematica dei sistemi blockchain per la verifica dei certificati accademici, la prima, secondo gli autori, a coprire in modo strutturato generazione, verifica e revoca dei diplomi. Seguendo il protocollo PRISMA, interrogano cinque banche dati (ACM Digital Library, IEEE Xplore, SpringerLink, Scopus e Web of Science) e raccolgono 1744 articoli pubblicati tra il 2018 e il novembre 2022. Dopo la rimozione dei duplicati (1606), lo screening (511) e la lettura integrale (64), ne restano 34, di cui 22 atti di conferenza e 12 articoli di rivista. Le domande di ricerca riguardano le opportunità della blockchain contro la falsificazione dei titoli (RQ1), le piattaforme e le soluzioni realizzate (RQ2) e lo stato e le sfide della generazione automatica dei diplomi (RQ3).
+
+L'analisi tematica individua sei temi:
+\begin{enumerate}[nosep]
+  \item \textbf{Tipo di blockchain:} blockchain pubblica, privata o di consorzio, con la classificazione dei servizi in pubblici (ad esempio diplomi e certificati) e privati (dati interni dell'ateneo).
+  \item \textbf{Generazione automatica dei diplomi:} emissione senza intervento di terzi tramite smart contract, subordinata alla verifica dei requisiti.
+  \item \textbf{Sicurezza e trasparenza:} hash, firme digitali, controllo degli accessi e separazione dei ruoli.
+  \item \textbf{Adattabilità:} riuso di piattaforme e architetture esistenti, con attenzione all'autenticazione degli studenti.
+  \item \textbf{Tecnologie abilitanti:} Solidity per gli smart contract, Ethereum Virtual Machine, strumenti di test, applicazioni web e storage distribuito come IPFS.
+  \item \textbf{Modelli concettuali e framework:} ad esempio Truffle, Lisk, ReactJS e Hyperledger Fabric per le reti con permessi.
+\end{enumerate}
+
+Per quanto riguarda le piattaforme, gli autori osservano che la maggior parte delle soluzioni è realizzata su Ethereum con servizi eseguiti come smart contract, mentre Hyperledger è indicato come piattaforma a permessi in cui solo i partecipanti definiti in anticipo possono eseguire transazioni. Molte proposte sono rimaste a livello di modello o di progetto pilota.
+
+La rassegna individua sei lacune: il processo complesso di trasferimento dei diplomi già emessi nel nuovo sistema, i costi di manutenzione, i meccanismi di sicurezza ancora inadeguati, la necessità di strumenti ausiliari, la presenza di intermediari nella generazione automatica e la scarsità di framework e modelli che coprano l'intero ciclo di generazione, verifica e revoca. In particolare, la revoca automatica è descritta come difficile o impossibile, e la verifica come l'unico processo eseguibile senza terze parti.
+
+Tra le raccomandazioni per la ricerca futura compaiono: un'adozione graduale che combini storage on-chain e off-chain e consideri l'interoperabilità tra reti; la conformità alla normativa sulla protezione dei dati, con il problema dell'immutabilità rispetto al diritto all'oblio; e la necessità di capire come misurare e validare la credibilità degli enti che emettono credenziali su blockchain.
+
+\textbf{Implicazioni per PoliCert.} La rassegna conferma le scelte tecnologiche di fondo (Ethereum, Solidity, applicazioni web, combinazione di on-chain e off-chain) e mette in evidenza tre punti su cui PoliCert intende lavorare: la revoca, che nel nostro progetto è gestita da uno stato associato al certificato e non dalla rigenerazione dell'hash; la credibilità dell'emittente, affrontata con un registro di enti accreditati, la cui fiducia si sposta sull'ente che li accredita; e la protezione dei dati personali, con la sola registrazione di un hash e il mantenimento fuori dalla chain di documenti e valore casuale, che viaggia con il titolare e non resta solo presso l'emittente. Restano fuori dal nostro perimetro la generazione automatica dei diplomi e la migrazione dei titoli già emessi.
+
+\subsection{Sistemi di verifica basati su Ethereum e IPFS}
+ShikkhaChain~\cite{farabi2025} è una piattaforma per emettere, verificare e revocare credenziali, con un'architettura a ruoli (governo, regolatori, istituzioni, pubblico). I contratti Solidity su Ethereum espongono le funzioni di emissione, verifica e revoca ed emettono eventi utili per l'audit; i metadati dei certificati sono salvati su IPFS e il relativo identificativo (CID) è registrato on-chain. Sulla rete di test Goerli gli autori riportano tempi di 12--25 secondi per transazione e circa 1,29 milioni di unità di gas per l'emissione di un certificato. Tra i limiti dichiarati figurano i costi, la disponibilità di IPFS e la visibilità pubblica dei metadati una volta noto il CID.
+
+Verifi-Chain~\cite{rahman2023} propone un flusso in cui i certificati caricati dal candidato sono confermati da un amministratore che contatta gli enti emittenti, poi salvati su IPFS, mentre il CID viene registrato sulla blockchain. Il sistema prevede quattro attori (candidato, azienda, amministratore, utente generico) e un controllo di accesso in cui l'azienda deve ottenere l'approvazione del candidato. Il preprint non riporta una valutazione sperimentale (il testo completo del capitolo pubblicato è ad accesso a pagamento e non è stato consultato) e la verifica dipende da un amministratore centrale.
+
+\subsection{Privacy e zero-knowledge proof}
+ZKBAR-V~\cite{berrios2025} affronta frode, protezione dei dati e interoperabilità combinando zero-knowledge proof, identificatori decentralizzati (DID), un'architettura a doppia blockchain su zkEVM (privata per i dati sensibili, pubblica per hash e prove di revoca) e IPFS. La valutazione comprende test di scalabilità (circa 280 richieste concorrenti), integrità e privacy, funzionalità e costi: circa 226\,858 unità di gas per l'emissione e 47\,057 per la revoca, con un risparmio medio dichiarato di circa il 94\% su Polygon zkEVM rispetto a Ethereum mainnet. Il confronto con i sistemi esistenti è costruito dagli autori stessi e va quindi verificato sulle fonti originali.
+
+\subsection{Il vincolo del GDPR}\label{sec:gdpr}
+Lo studio di Finck per il Parlamento Europeo~\cite{finck2019} individua due tensioni di fondo: il GDPR presuppone un titolare del trattamento a cui rivolgersi, mentre le blockchain distribuiscono la responsabilità; il GDPR prevede che i dati possano essere modificati o cancellati, mentre le blockchain rendono la modifica volutamente difficile. Ne deriva che la compatibilità va valutata caso per caso, che reti con permessi sono più facili da rendere conformi di reti pubbliche e che anche dati cifrati o sottoposti a hash possono restare dati personali.
+
+Per PoliCert ne derivano due scelte. La prima è che l'hash include un valore casuale per certificato, non scritto sulla chain, per rendere più difficile ricondurre l'hash a una persona a partire dai soli dati pubblici. La seconda riguarda la cancellazione: l'emittente può eliminare documento e salt, mentre il titolare ne conserva copia (documento e salt nel codice QR) e può continuare a dimostrare il proprio titolo senza l'emittente. Il compromesso è che la conservazione passa al titolare: se perde il codice, il certificato può essere riemesso (nuovo salt, nuovo hash, vecchio certificato revocato) solo finché l'emittente conserva i dati, e se li ha già cancellati il titolare non ha modo di ottenere una riemissione. Un hash può inoltre restare dato personale per chi detiene documento e salt, quindi la compatibilità con il GDPR va valutata caso per caso, come indica lo studio.
+
+\subsection{Sintesi e posizionamento}
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Fonte} & \textbf{Ruolo nella nostra argomentazione}\\
+\midrule
+Rustemi et al.~\cite{rustemi2023} & Mappa del campo e lacune di ricerca\\
+ShikkhaChain~\cite{farabi2025} & Riferimento con revoca, ruoli e DApp; costi e latenza\\
+Verifi-Chain~\cite{rahman2023} & Riferimento più semplice, basato su amministratore\\
+ZKBAR-V~\cite{berrios2025} & Frontiera sulla privacy; modello di valutazione\\
+Finck~\cite{finck2019} & Vincoli normativi e scelte di progetto\\
+\bottomrule
+\end{tabularx}
+\caption{Fonti selezionate e loro ruolo.}
+\end{table}
+
+Dalla letteratura analizzata emerge che esistono molti prototipi basati su Ethereum e IPFS, che pochi lavori affrontano insieme revoca, governance degli emittenti e privacy, e che l'attenzione è concentrata sulla soluzione tecnica più che sul processo ingegneristico. PoliCert si propone come soluzione semplice ma rigorosa, pensata per il contesto universitario: nessun dato personale su blockchain o su storage pubblico, revoca e registro degli emittenti accreditati già nell'MVP, misura sistematica di costi e tempi, e un processo di sviluppo documentato.
+
+\subsection{Analisi della concorrenza}
+
+Per collocare PoliCert rispetto a quanto esiste abbiamo considerato quattro categorie di soluzioni: uno standard open source per credenziali su blockchain (Blockcerts), l'infrastruttura europea per le credenziali digitali (Europass Digital Credentials ed EBSI), lo standard W3C Verifiable Credentials e le piattaforme commerciali, di cui analizziamo Accredible come esempio. Le informazioni provengono dalla documentazione pubblicata dai rispettivi progetti; nel caso delle piattaforme commerciali si tratta di materiale dei fornitori, da leggere con la dovuta cautela. Altre piattaforme diffuse (ad esempio Credly) non sono state analizzate.
+
+\subsubsection{Blockcerts}
+Blockcerts è uno standard aperto per credenziali su blockchain nato nel 2016 su Bitcoin ed esteso poi a Ethereum, progettato per funzionare su qualsiasi blockchain~\cite{blockcertsfaq}. Sulla chain viene registrato soltanto un hash a senso unico: nel caso di Bitcoin si tratta dell'hash della radice di Merkle di un lotto di certificati, scritto in una singola transazione per lotto, per cui il costo dipende dalla commissione di rete e non dal numero di certificati~\cite{blockcertsfaq}. La revoca è supportata, ad esempio tramite le liste di revoca di Open Badges. I certificati sono immutabili e la divulgazione selettiva all'interno di un singolo certificato è solo teoricamente possibile con alberi di Merkle: si ottiene emettendo più certificati separati~\cite{blockcertsfaq}. Il progetto dichiara l'allineamento a W3C Verifiable Credentials, Data Integrity e DID~\cite{blockcertsstd}.
+
+Un limite rilevante per il nostro caso è che non esiste un processo di registrazione: chiunque può emettere certificati e l'identità si basa su dichiarazioni, non su un riconoscimento dell'emittente~\cite{blockcertsfaq}. Questo è il punto in cui un registro di emittenti accreditati, come quello previsto da PoliCert, aggiunge un livello di garanzia.
+
+\subsubsection{Europass Digital Credentials ed EBSI}
+L'infrastruttura europea Digital Credentials for Learning è un insieme di servizi e software gratuiti per emettere credenziali digitali autentiche e a prova di manomissione, in formato JSON-LD allineato allo standard W3C Verifiable Credentials 1.1~\cite{edcdev}. Le credenziali sono firmate con un sigillo elettronico (e-Seal), che comporta una presunzione di autenticità e un'equivalenza ai documenti cartacei nell'Unione Europea~\cite{europassdc}; una presentazione della Commissione del 2021 cita una lista di revoca tra le funzioni previste dell'infrastruttura~\cite{deqar2021}.
+
+EBSI, la European Blockchain Services Infrastructure, usa invece la blockchain come registro di fiducia. Secondo il whitepaper del progetto EBSILUX~\cite{ebsilux} (novembre 2022), il registro comprende un elenco degli emittenti accreditati (\emph{Trusted Issuer Registry}), un elenco degli organismi che li accreditano e un registro degli schemi delle credenziali, e il caso dei diplomi universitari era in sperimentazione in un progetto pilota con 18 università di 15 paesi. Sulla blockchain EBSI vengono registrate solo informazioni su enti e non su persone fisiche, nemmeno in forma di hash, per tutelare la privacy e rispettare il GDPR. Lo stesso documento indica come limiti, al momento della stesura, un registro di revoca non ancora disponibile, un'interoperabilità solo parziale tra i progetti pilota e un notevole sforzo di integrazione per emittenti e verificatori~\cite{ebsilux}.
+
+Nel modello descritto dal whitepaper l'autenticità di ciascun diploma poggia sulla firma dell'emittente, verificata attraverso il registro on-chain, e non su un hash registrato per ogni certificato. PoliCert riprende l'idea del registro di emittenti accreditati, ma registra anche l'impronta di ogni certificato: è una scelta che permette di verificare in modo semplice esistenza e revoca, e che per questo richiede l'accorgimento del valore casuale per limitare i rischi sui dati personali. Il quadro è però cambiato dopo il whitepaper. Secondo l'annuncio ufficiale di EBSI~\cite{ebsi2026}, la rete di produzione è stata avviata nell'aprile 2026 con 20 nodi di validazione in dieci paesi, sotto la gestione del consorzio Europeum-EDIC, e il catalogo iniziale comprende tre servizi~\cite{ebsihome}. Uno di essi, \emph{Trust Chains \& Ecosystem of Trusted Issuers}, serve ad accreditare gli emittenti e a gestire le revoche~\cite{ebsihome}; un altro, \emph{Verifiable Records \& Proofs}, serve a provare che un documento è autentico e non modificato~\cite{ebsihome}, e la documentazione tecnica lo descrive come l'ancoraggio di prove crittografiche sulla blockchain per dimostrare che un dato esisteva in un certo momento~\cite{ebsidocs}. Il secondo servizio si avvicina all'idea di registrare un'impronta per ciascun documento e il primo copre registro degli emittenti e revoca, per cui PoliCert non può presentarsi come soluzione priva di equivalenti: il suo ruolo è quello di prototipo minimale e documentato.
+
+\subsubsection{W3C Verifiable Credentials}
+Il modello dei dati W3C descrive un ecosistema a tre parti composto da emittenti, titolari e verificatori, e prevede un \emph{verifiable data registry} che media la creazione e la verifica di identificatori, schemi e registri di revoca~\cite{w3cvc}. Non è un prodotto ma uno standard: la versione 2.0 è una Recommendation del W3C del 15 maggio 2025~\cite{w3cvc}, non impone l'uso di una blockchain e lascia all'implementazione le scelte su privacy e revoca.
+
+\subsubsection{Piattaforme commerciali: Accredible}
+Accredible è una piattaforma commerciale per emettere e gestire certificati e badge digitali, rivolta a università e altre organizzazioni: offre personalizzazione del marchio, integrazione con i sistemi di gestione dell'apprendimento, condivisione su oltre 40 piattaforme e analisi del coinvolgimento degli studenti~\cite{accredible}. Dichiara la conformità al GDPR, con la possibilità di scegliere l'hosting dei dati negli Stati Uniti o nell'Unione Europea, e propone piani diversi (Connect e Growth) con dimostrazione su richiesta~\cite{accredible}. La pagina consultata non cita la blockchain, ma il fornitore la include tra i propri prodotti: nella scheda che redige per un catalogo di integrazioni descrive anche credenziali su blockchain~\cite{accrediblebrightspace}, e una scheda di terzi, compilata con ricerca assistita da IA e quindi da leggere con cautela, riporta che la registrazione su blockchain è un'opzione e che non sostituisce il rigore delle politiche dell'emittente~\cite{accredibleterzi}. Nella dimostrazione del fornitore le credenziali sono inoltre descritte come pubbliche per impostazione predefinita~\cite{accrediblevideo}, ma la documentazione precisa che l'emittente può impostare come predefinito il livello privato e che il titolare può cambiare la visibilità~\cite{accrediblehelp}. Per un ateneo i limiti sono quindi la dipendenza da un fornitore, il costo e la minore trasparenza sull'architettura.
+
+\subsubsection{PDF con firma qualificata o sigillo elettronico}\label{sec:pdf}
+Il termine di paragone più forte per PoliCert non è un'altra soluzione su blockchain, ma il documento PDF firmato dall'ateneo. Il regolamento europeo eIDAS attribuisce al sigillo elettronico qualificato la presunzione di integrità dei dati e di correttezza della loro origine~\cite{eidas}, e lo standard ETSI EN 319 142-1 definisce il formato PAdES, che porta firme e sigilli elettronici, anche qualificati, dentro un file PDF, con quattro livelli di base pensati per mantenere nel tempo la validità della firma~\cite{etsipades}. Un titolo emesso in questa forma può essere verificato da chiunque con strumenti standard, senza contattare la segreteria e con valore legale. Il problema che ci siamo posti, la falsificabilità di PDF e scansioni, riguarda quindi i documenti non firmati e non quelli firmati.
+
+Dalla nostra analisi, e non da una fonte citata, la firma da sola lascia scoperte tre cose. La prima è lo stato del titolo dopo l'emissione: la firma attesta il documento così com'era al momento della firma e non cambia se il titolo viene poi annullato, per cui lo stato corrente richiede un canale separato, di norma interrogato presso l'emittente. La seconda è l'accreditamento dell'emittente: la fiducia in un sigillo qualificato poggia sul prestatore di servizi fiduciari che ha emesso il certificato, il che attesta l'identità dell'ente che appone il sigillo e non il fatto che sia un ateneo autorizzato a rilasciare quel titolo. La terza è la traccia pubblica delle emissioni e delle revoche. Non sosteniamo invece che la blockchain sia necessaria per provare l'esistenza del documento in una certa data, perché esistono già marche temporali qualificate.
+
+PoliCert si colloca quindi come complemento della firma e non come sua alternativa: il PDF firmato dà valore legale e verifica di integrità e origine, mentre il registro on-chain dà lo stato corrente e l'elenco degli emittenti accreditati. Nel prototipo non realizziamo la firma qualificata, che resta fuori perimetro. Quando basta verificare un singolo documento ricevuto e non serve conoscerne lo stato corrente, la sola firma è sufficiente.
+
+\subsubsection{Confronto sintetico}
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.6cm}XXXX@{}}
+\toprule
+\textbf{Soluzione} & \textbf{Tipo} & \textbf{Revoca} & \textbf{Registro emittenti} & \textbf{Dati su blockchain}\\
+\midrule
+Blockcerts & Standard open source & Sì & No, nessuna registrazione & Hash (radice di Merkle del lotto)\\
+Europass / EBSI & Infrastruttura UE & Sì (EDC); in EBSI assente nel 2022, ora tra i servizi del catalogo & Sì, registro on-chain degli enti (EBSI) & Solo dati degli enti, non delle persone (EBSI)\\
+W3C VC & Standard (modello dati) & Prevista (registri di revoca) & Dipende dall'implementazione & Non prescritti\\
+Accredible & Piattaforma commerciale & Non rilevata nelle fonti consultate & Non rilevato & Blockchain non indicata dal fornitore; opzionale secondo una scheda di terzi\\
+PDF firmato (PAdES, sigillo qualificato) & Formato di firma standard & Non a livello di titolo (nostra analisi) & Non specifico per gli atenei (nostra analisi) & Nessuno\\
+PoliCert & Prototipo accademico & Sì & Sì, registro on-chain gestito dall'amministratore & Hash con valore casuale\\
+\bottomrule
+\end{tabularx}
+\caption{Confronto tra PoliCert e le soluzioni esistenti. Le celle riflettono le fonti consultate.}
+\end{table}
+
+Rispetto a queste soluzioni PoliCert non si propone come alternativa di mercato, ma come un sistema minimale, trasparente e documentato per un singolo ateneo, che unisce un registro on-chain degli emittenti accreditati, la revoca e una scelta esplicita sulla protezione dei dati, e che può evolvere verso gli standard W3C ed europei.

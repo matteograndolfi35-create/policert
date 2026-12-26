@@ -1,0 +1,35 @@
+% Capitolo 1: Introduzione (dal documento dello stato dell'arte, con obiettivi e struttura aggiunti)
+\section{Introduzione}
+
+\subsection{Il problema}
+La verifica di un titolo di studio richiede oggi, in genere, contatti manuali con la segreteria dell'ente emittente, tempi lunghi e fiducia in documenti facilmente falsificabili quando si tratta di PDF non firmati o scansioni. Un PDF firmato con firma qualificata o sigillo elettronico dell'ateneo consente già a chiunque di verificare in autonomia integrità ed emittente, con valore legale (sottosezione~\ref{sec:pdf}). Restano però scoperti lo stato del titolo dopo l'emissione, l'accreditamento dell'emittente e una traccia pubblica di emissioni e revoche: gli atenei non dispongono di un modo semplice, economico e standard per rendere verificabili in autonomia da soggetti terzi questi aspetti.
+
+\subsection{L'idea}
+PoliCert è un sistema in cui un emittente accreditato (ateneo o ente) registra su blockchain l'impronta digitale (hash) di ogni certificato emesso. Un verificatore (ad esempio un'azienda) può controllare autenticità e stato del documento (valido o revocato) senza contattare l'emittente. L'emissione e la revoca sono firmate con la chiave dell'emittente stesso e lo smart contract verifica che chi opera sia nel registro degli emittenti accreditati; il sistema che prepara il certificato non detiene chiavi, per cui nessuno può emettere a nome di un altro ateneo. L'impronta è calcolata sui dati del certificato e su un valore casuale (\emph{salt}) che viaggia con il titolare, nel codice QR e in un file allegato al documento, così che il verificatore possa ricalcolarla da solo. Gli attori previsti sono l'amministratore, che gestisce il registro degli emittenti accreditati, l'emittente, il titolare e il verificatore. Il capitolo~\ref{sec:idea} descrive l'idea nella sua forma strutturata, i requisiti e l'architettura.
+
+\subsection{Perché la blockchain}
+\begin{itemize}[nosep]
+  \item \textbf{Integrità:} il contratto non permette di modificare un hash o l'emittente dopo la registrazione, e un certificato alterato non corrisponde più all'hash registrato. La resistenza alla manomissione della rete dipende però dal suo grado di decentralizzazione: sulla rete locale di sviluppo usata nel prototipo non vale, perché chi gestisce il nodo può modificarne lo stato, e la dichiariamo come limite.
+  \item \textbf{Verifica senza contattare l'emittente:} il verificatore non dipende dalla disponibilità dell'emittente. La fiducia non scompare, ma si sposta sull'autorità che accredita gli emittenti. Nella realtà il ruolo spetterebbe a un'autorità nazionale o a un ente da essa designato, e lo presentiamo come ipotesi e non come descrizione di un sistema esistente; i verificatori dovrebbero conoscere per via ufficiale l'indirizzo dell'amministratore. Nel prototipo l'amministratore è un ruolo simulato, e un'evoluzione possibile è richiedere più firme per accreditare o rimuovere un emittente.
+  \item \textbf{Trasparenza sullo stato:} la revoca è pubblica e verificabile. Sulla chain resta solo lo stato (revocato o no) e solo l'emittente che ha emesso può revocare. Il motivo della revoca, se serve, resta nel sistema dell'emittente, perché un'informazione personale scritta sulla chain non sarebbe cancellabile.
+  \item \textbf{Rapporto con la firma qualificata:} PoliCert non sostituisce la firma o il sigillo elettronico, che danno valore legale, ma li affianca con lo stato corrente e l'elenco degli emittenti accreditati.
+  \item \textbf{Dati personali:} sulla chain non vanno dati personali ma solo hash e metadati minimi. Poiché anche un hash può essere considerato un dato personale~\cite{finck2019}, l'hash include un valore casuale (\emph{salt}) per certificato. Il salt non resta solo presso l'emittente, perché altrimenti la verifica dipenderebbe di nuovo dalla sua disponibilità: viaggia con il titolare, e il compromesso che ne deriva è discusso nella sottosezione~\ref{sec:gdpr}.
+\end{itemize}
+
+\subsection{Obiettivi}
+\begin{itemize}[nosep]
+  \item Progettare e realizzare un prodotto minimo funzionante (MVP) per l'emissione, la verifica e la revoca di certificati accademici.
+  \item Documentare le scelte architetturali: cosa va sulla blockchain e cosa no, tipo di rete, chi firma, dove si conservano i dati.
+  \item Applicare un processo di ingegneria del software completo: requisiti, modellazione UML, analisi dei rischi, test automatici, integrazione continua e gestione del codice con Git.
+  \item Confrontare la soluzione con lo stato dell'arte e con le alternative, compreso il PDF con firma qualificata o sigillo elettronico.
+\end{itemize}
+
+\subsection{Struttura del documento}
+Il documento segue il percorso del progetto. Il capitolo~\ref{sec:stato} presenta lo stato dell'arte, il
+background e il contesto: la letteratura analizzata, le soluzioni esistenti e il confronto con il documento PDF
+con firma qualificata. Il capitolo~\ref{sec:metodologia} descrive come il lavoro è stato condotto, i
+modelli di stima usati, i rischi e gli scostamenti dal piano. Il capitolo~\ref{sec:idea} riassume i requisiti, i casi d'uso,
+l'architettura e lo stack tecnologico. Il capitolo~\ref{sec:implementazione} descrive come il sistema è stato
+realizzato e il capitolo~\ref{sec:validazione} come è stato verificato, con le misure e lo stato dei requisiti.
+Il capitolo~\ref{sec:conclusioni} raccoglie le conclusioni e gli sviluppi futuri. Segue la bibliografia, relativa
+allo stato dell'arte, al background e al contesto.
