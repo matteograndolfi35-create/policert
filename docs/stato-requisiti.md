@@ -1,7 +1,7 @@
 # Stato dei requisiti
 
 Aggiornato al 19 dicembre 2026. Stato: **Realizzato**, **Non realizzato**, **Escluso** (priorità W).
-La colonna "Verifica" dice come il requisito è stato controllato. Le voci segnate con (!) hanno una prova ancora da completare.
+La colonna "Verifica" dice come il requisito è stato controllato. Tutte le prove previste sono state completate.
 
 ## Requisiti funzionali
 
@@ -30,7 +30,7 @@ La colonna "Verifica" dice come il requisito è stato controllato. Le voci segna
 | RF-21 | S | Rifiuto della revoca di un hash non registrato o già revocato | Realizzato | Test del contratto |
 | RF-22 | M | Il motivo della revoca non va sulla chain | Realizzato | Test del contratto (firma della funzione e dell'evento) |
 | RF-23 | S | Motivo della revoca nel sistema dell'emittente | Realizzato | Test del backend |
-| RF-24 | M | Avviare la verifica scansionando il QR | Realizzato (!) | Lettura da PDF provata; immagine e fotocamera implementate, da provare su un QR reale |
+| RF-24 | M | Avviare la verifica scansionando il QR | Realizzato | Lettura da PDF, da immagine e dalla fotocamera provate |
 | RF-25 | M | Avviare la verifica caricando il PDF | Realizzato | Prova manuale con PDF emesso da PoliCert (esito valido) |
 | RF-26 | M | Ricalcolo dell'hash da dati e salt del QR | Realizzato | Test della libreria di hash (giro completo con il contratto) |
 | RF-27 | M | Interrogazione del contratto con l'hash ricalcolato | Realizzato | Test della libreria di hash; misure di validazione |
@@ -68,9 +68,9 @@ Riepilogo: 31 realizzati su 39 (tutti i 27 di priorità M), 7 non realizzati (5 
 | RNF-13 | M | Verifica in al massimo 3 azioni | Realizzato | Prova manuale: carica il PDF e scegli il file |
 | RNF-14 | S | Messaggio con la causa in ogni rifiuto | Realizzato | Test; per la riemissione non applicabile (non realizzata) |
 | RNF-15 | M | Copertura dei test del contratto almeno 80% | Realizzato | 100% (15 righe su 15) |
-| RNF-16 | M | Pipeline di integrazione continua a ogni pull request | Realizzato (!) | Pipeline attiva e verde sui push; prova con una pull request da fare |
+| RNF-16 | M | Pipeline di integrazione continua a ogni pull request | Realizzato | Pipeline partita da una pull request (n. 1) e conclusa con esito positivo; verde anche sui push |
 | RNF-17 | S | Un evento per ogni operazione del contratto | Realizzato | Test del contratto |
-| RNF-18 | M | Avvio in locale con al massimo 3 comandi | Realizzato (!) | README: 3 comandi; da provare su una macchina pulita |
-| RNF-19 | S | Funzionamento su Chrome e Firefox | Realizzato (!) | Provato su Opera (Chromium); Firefox non provato |
+| RNF-18 | M | Avvio in locale con al massimo 3 comandi | Realizzato | Prova su una copia pulita del repository: installazione e avvio con i tre comandi del README, emissione e verifica riuscite |
+| RNF-19 | S | Funzionamento su Chrome e Firefox | Realizzato | Provato su Firefox e su Opera (stesso motore di Chrome); Chrome non provato direttamente |
 
-Riepilogo: 19 realizzati su 19, di cui 3 con prova da completare (segnati con (!)).
+Riepilogo: 19 realizzati su 19, tutti provati.
